@@ -210,3 +210,4 @@ campus-fix/
 - **CSV export scope**: Exports the currently loaded/filtered page of issues rather than fetching all pages from the server.
 - **Single status transition model**: Any status can transition to any other status (`OPEN` ↔ `IN_PROGRESS` ↔ `RESOLVED`) to keep triage flexible.
 - **No file/photo attachments**: Issues support text details only.
+# campus-fix
