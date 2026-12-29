@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { DEFAULT_CATEGORIES, PRIORITY_OPTIONS } from '../constants.js';
 
+const OTHER_CATEGORY_VALUE = '__other__';
+
 const INITIAL_FORM = {
   title: '',
   category: '',
+  customCategory: '',
   priority: 'MEDIUM',
   description: '',
 };
@@ -14,17 +17,27 @@ export default function IssueForm({ onCreate, existingCategories = [] }) {
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
-  const categorySuggestions = Array.from(
+  const categoryOptions = Array.from(
     new Set([...DEFAULT_CATEGORIES, ...existingCategories])
   ).sort((a, b) => a.localeCompare(b));
 
+  const isCustomCategory = form.category === OTHER_CATEGORY_VALUE;
+  const resolvedCategory = isCustomCategory ? form.customCategory : form.category;
+
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'category' && value !== OTHER_CATEGORY_VALUE
+        ? { customCategory: '' }
+        : {}),
+    }));
+    const errorKey = name === 'customCategory' ? 'category' : name;
+    if (fieldErrors[errorKey]) {
       setFieldErrors((prev) => {
         const next = { ...prev };
-        delete next[name];
+        delete next[errorKey];
         return next;
       });
     }
@@ -41,9 +54,11 @@ export default function IssueForm({ onCreate, existingCategories = [] }) {
     } else if (trimmedTitle.length > 120) {
       errors.title = 'Title must be at most 120 characters';
     }
-    if (!form.category.trim()) {
-      errors.category = 'Category is required';
-    } else if (form.category.trim().length > 60) {
+    if (!resolvedCategory.trim()) {
+      errors.category = isCustomCategory
+        ? 'Please enter a custom category'
+        : 'Category is required';
+    } else if (resolvedCategory.trim().length > 60) {
       errors.category = 'Category must be at most 60 characters';
     }
     if (form.description.length > 1000) {
@@ -68,7 +83,7 @@ export default function IssueForm({ onCreate, existingCategories = [] }) {
     try {
       await onCreate({
         title: form.title.trim(),
-        category: form.category.trim(),
+        category: resolvedCategory.trim(),
         priority: form.priority,
         description: form.description.trim(),
       });
@@ -131,24 +146,24 @@ export default function IssueForm({ onCreate, existingCategories = [] }) {
             <label htmlFor="issue-category">
               Category <span className="required" aria-hidden="true">*</span>
             </label>
-            <input
+            <select
               id="issue-category"
               name="category"
-              type="text"
-              list="category-options"
               value={form.category}
               onChange={handleChange}
-              placeholder="e.g., Plumbing"
               disabled={submitting}
-              aria-invalid={Boolean(fieldErrors.category)}
-              aria-describedby={fieldErrors.category ? 'category-error' : undefined}
-            />
-            <datalist id="category-options">
-              {categorySuggestions.map((cat) => (
-                <option key={cat} value={cat} />
+              aria-invalid={Boolean(fieldErrors.category && !isCustomCategory)}
+              aria-describedby={fieldErrors.category && !isCustomCategory ? 'category-error' : undefined}
+            >
+              <option value="">Select category</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
               ))}
-            </datalist>
-            {fieldErrors.category && (
+              <option value={OTHER_CATEGORY_VALUE}>Other</option>
+            </select>
+            {fieldErrors.category && !isCustomCategory && (
               <span id="category-error" className="field-error">
                 {fieldErrors.category}
               </span>
@@ -174,6 +189,30 @@ export default function IssueForm({ onCreate, existingCategories = [] }) {
             </select>
           </div>
         </div>
+
+        {isCustomCategory && (
+          <div className="form-group">
+            <label htmlFor="issue-custom-category">
+              Custom Category <span className="required" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="issue-custom-category"
+              name="customCategory"
+              type="text"
+              value={form.customCategory}
+              onChange={handleChange}
+              placeholder="e.g., Landscaping"
+              disabled={submitting}
+              aria-invalid={Boolean(fieldErrors.category)}
+              aria-describedby={fieldErrors.category ? 'category-error' : undefined}
+            />
+            {fieldErrors.category && (
+              <span id="category-error" className="field-error">
+                {fieldErrors.category}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="form-group">
           <label htmlFor="issue-description">Description</label>

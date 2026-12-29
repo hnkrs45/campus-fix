@@ -31,7 +31,7 @@ describe('IssueForm', () => {
     render(<IssueForm onCreate={onCreate} />);
 
     await user.type(screen.getByLabelText(/title/i), 'Broken window latch');
-    await user.type(screen.getByLabelText(/category/i), 'Furniture');
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Furniture');
 
     const submitBtn = screen.getByRole('button', { name: /submit issue/i });
     await user.click(submitBtn);
@@ -49,5 +49,26 @@ describe('IssueForm', () => {
       );
     });
     expect(screen.getByRole('button', { name: /submit issue/i })).toBeEnabled();
+  });
+
+  it('allows entering a custom category when Other is selected', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue({});
+
+    render(<IssueForm onCreate={onCreate} />);
+
+    await user.type(screen.getByLabelText(/title/i), 'Tree branch blocking walkway');
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Other');
+    await user.type(screen.getByLabelText(/custom category/i), 'Landscaping');
+    await user.click(screen.getByRole('button', { name: /submit issue/i }));
+
+    await waitFor(() => {
+      expect(onCreate).toHaveBeenCalledWith({
+        title: 'Tree branch blocking walkway',
+        category: 'Landscaping',
+        priority: 'MEDIUM',
+        description: '',
+      });
+    });
   });
 });
